@@ -32,8 +32,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <SiteHeader />
         <main className="min-h-[calc(100dvh-4rem)]">{children}</main>
         <footer className="border-t border-white/5 px-4 py-6 text-center text-xs text-guard-muted/70 sm:px-6">
-          NeuraGuard &amp; NeuraProbe run entirely on your device. No accounts, no server database, no data
-          leaves your browser unless you export a file yourself.
+          NeuraGuard analysis stays on-device by default. Optional SaaS workspace APIs run only when you
+          call them; Stripe and Supabase stay gated on environment variables.
         </footer>
       </body>
     </html>

@@ -134,6 +134,20 @@ export default function ProbeGatePage() {
             Anomalous Incident Monitor (FFT/Frey) →
           </Link>
           <Link
+            href="/probe/spectral"
+            aria-disabled={!acknowledged}
+            className={
+              !acknowledged
+                ? "cursor-not-allowed rounded-lg border border-probe-border px-5 py-3 text-sm font-medium text-probe-muted"
+                : "rounded-lg border border-probe-accent px-5 py-3 text-sm font-semibold text-probe-accent hover:bg-probe-accent/10"
+            }
+            onClick={(e) => {
+              if (!acknowledged) e.preventDefault();
+            }}
+          >
+            Spectral Command (CG-MRSSM) →
+          </Link>
+          <Link
             href="/probe/triangulate"
             aria-disabled={!acknowledged}
             className={

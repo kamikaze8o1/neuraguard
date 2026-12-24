@@ -6,11 +6,12 @@ import {
   reverseEngineerAudioSignal,
   type ReverseEngineeringReport,
 } from "@/lib/probe/reverseEngineer";
+import type { AcousticMetrics } from "@/lib/probe/acoustic";
 import {
-  startAcousticAnalyzer,
-  type AcousticMetrics,
-  type AcousticStreamController,
-} from "@/lib/probe/acoustic";
+  frameToAcousticMetrics,
+  startSpectralMonitor,
+  type SpectralLiveController,
+} from "@/lib/probe/spectral/client";
 import clsx from "@/lib/clsx";
 
 export function SignalReverseEngineer() {
@@ -19,7 +20,7 @@ export function SignalReverseEngineer() {
   const [liveMetrics, setLiveMetrics] = useState<AcousticMetrics | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
-  const controllerRef = useRef<AcousticStreamController | null>(null);
+  const controllerRef = useRef<SpectralLiveController | null>(null);
 
   // Live stream reverse engineering
   async function toggleLiveAnalyzer() {
@@ -30,17 +31,21 @@ export function SignalReverseEngineer() {
     } else {
       setStatusMsg(null);
       try {
-        const ctrl = await startAcousticAnalyzer((metrics) => {
-          setLiveMetrics(metrics);
-          if (metrics.topPeaks.length > 0) {
-            const rep = reverseEngineerAudioSignal(
-              metrics.topPeaks,
-              metrics.sampleRate,
-              metrics.ultrasonic.isCarrierDetected,
-              metrics.rectification.crestFactor
-            );
-            setReport(rep);
-          }
+        const ctrl = await startSpectralMonitor({
+          preset: "forensic",
+          onFrame: (frame) => {
+            const metrics = frameToAcousticMetrics(frame);
+            setLiveMetrics(metrics);
+            if (metrics.topPeaks.length > 0) {
+              const rep = reverseEngineerAudioSignal(
+                metrics.topPeaks,
+                metrics.sampleRate,
+                metrics.ultrasonic.isCarrierDetected,
+                metrics.rectification.crestFactor
+              );
+              setReport(rep);
+            }
+          },
         });
         controllerRef.current = ctrl;
         setIsLiveActive(true);

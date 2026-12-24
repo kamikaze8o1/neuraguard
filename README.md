@@ -7,7 +7,7 @@ A greenfield, standalone Next.js app with **two sides**:
 
 They share one site shell (nav, typography, PWA shell) but are visually and functionally distinct, and neither has any relationship to DistroSafe — no shared branding, auth, routes, or backend.
 
-**Everything in this app runs on-device.** There is no backend, no database, no accounts, and no network calls other than loading the app itself. All persistence is `localStorage` / `IndexedDB`, and every "export" is a local file download you trigger yourself.
+**Default analysis still runs on-device.** Charter, ledger, and live probe sessions stay in the browser unless you export a file. Optional SaaS routes (`/pricing`, `/workspace`, `/api/v1/spectral/*`) add workspace metering, API keys, and a forensic vault. When Supabase and Stripe env vars are unset, those routes use a local demo workspace so previews keep working.
 
 Public source: [github.com/kamikaze8o1/neuraguard](https://github.com/kamikaze8o1/neuraguard). MIT license.
 Live app: [neuraguard-lime.vercel.app](https://neuraguard-lime.vercel.app).
@@ -32,8 +32,12 @@ Live app: [neuraguard-lime.vercel.app](https://neuraguard-lime.vercel.app).
 |---|---|
 | `/probe` | Consent Gate — explicit educational-use disclaimer + per-channel checkboxes (Camera, Motion, Bluetooth, Audio). If a NeuraGuard charter on this device denies read/infer for the related pillar, the channel shows **"Blocked by your Neuro Charter"** and requires typing `OVERRIDE` to proceed |
 | `/probe/live` | Live fusion dashboard — camera-based PPG (BPM, RR tachogram, RMSSD/SDNN proxy), DeviceMotion-based "scapular tension/asymmetry" proxy, optional Web Bluetooth Heart Rate Service (0x180D) merge, and a visible "Stop all sensors" control |
-| `/probe/incident` | Anomalous Signal & Incident Monitor — real-time 4096-point FFT spectrogram, ultrasonic carrier detection (15–24 kHz), periodic harmonic pulse train detection (audio rectification signature of pulsed RF / radar / MAE), vestibular postural tremor tracking, and tamper-evident forensic JSON incident dossier export |
-| `/probe/triangulate` | Signal Reverse Engineering & Geolocation Suite — interactive 2D TDoA hyperbolic multilateration map, PRF envelope analysis, microsecond pulse width estimation, and emitter signature classification |
+| `/probe/incident` | Anomalous Signal & Incident Monitor — CG-MRSSM synchrosqueezed spectrogram, ultrasonic carrier detection (15–24 kHz), periodic harmonic pulse train detection, vestibular postural tremor tracking, and forensic JSON incident dossier export |
+| `/probe/spectral` | Spectral Command — CG-MRSSM spectrograph plus universal decoder, modulation lock, and phase-coherent playback/WAV export |
+| `/pricing` | SaaS plans (Free / Pro / Enterprise Forensic). Stripe Checkout is gated on env vars |
+| `/workspace` | Workspace dashboard: usage, API keys, forensic vault, billing portal |
+| `/verify/[hash]` | Read-only forensic evidence verification |
+| `/probe/triangulate` | Signal Reverse Engineering & Geolocation Suite — interactive 2D TDoA hyperbolic multilateration map, GCC-PHAT delay lab, PRF envelope analysis, and emitter signature classification |
 | `/probe/aep` | Oddball auditory evoked-potential session — standard (1000Hz) vs deviant (1500Hz) tones via Web Audio, epoched against whatever camera/motion channels are active, averaged per condition, plotted, and summarized as a fusion consistency score |
 
 ## Getting started
@@ -47,8 +51,10 @@ npm run dev
 Then open `http://localhost:3000`. For the camera/motion/Bluetooth features you'll want to test on an actual phone — see permissions below.
 
 ```bash
-npm run build   # production build, type-checked
-npm run start   # serve the production build
+npm run build     # production build, type-checked
+npm run start     # serve the production build
+npm test          # CG-MRSSM, decoder, and SaaS tests
+npm run typecheck
 ```
 
 ## Browser permissions this app asks for
@@ -59,7 +65,7 @@ npm run start   # serve the production build
 | **Motion sensors** (`DeviceMotionEvent`) | NeuraProbe scapular tension/asymmetry proxy | iOS 13+ requires an explicit tap-triggered permission prompt (`DeviceMotionEvent.requestPermission()`), which the Motion panel handles for you. Desktops without motion sensors will show "not supported." |
 | **Bluetooth** (Web Bluetooth) | Optional Heart Rate Service (0x180D) peripheral | **Chromium-only.** Unsupported on iOS Safari and Firefox — the panel detects this and shows a "not supported" state instead of crashing. |
 | **Audio output** | AEP oddball tone playback | Speakers or headphones only. |
-| **Microphone** | Incident monitor and `/probe/triangulate` live analysis | Optional, and only after you press start. A 4096-point FFT of the mic. It does not receive radio. |
+| **Microphone** | Incident monitor, Spectral Command, and `/probe/triangulate` live analysis | Optional, and only after you press start. CG-MRSSM runs on raw PCM. Spectral Command can also run without a mic using built-in demo stimuli. It does not receive radio. |
 
 No permission is ever requested passively; every sensor requires a user tap on the corresponding "Start" / "Connect" control, and NeuraProbe's Consent Gate (`/probe`) must be acknowledged first.
 
@@ -94,6 +100,14 @@ neuraguard/
     probe/                 Sensor engines: ppg.ts, motion.ts, ble.ts, plus
                             aep.ts (oddball scheduling + epoching) and
                             fusion.ts (consistency scoring + session export)
+    probe/spectral/        CG-MRSSM hybrid FFT, reassignment, multitaper CFAR,
+                            GCC-PHAT, and SHA-256 forensic evidence chain
+  docs/NOVEL_FFT_ARCHITECTURE.md
+                            Mathematical formulation, benchmarks, claim hooks
+  docs/SAAS_AND_DECODER_ARCHITECTURE.md
+                            Decoder/resynthesis math, SaaS env setup, API routes
+  lib/saas/                 Workspace store, plans, API-key hashing, Stripe helpers
+  supabase/migrations/      Postgres schema + RLS for production tenants
   types/web-apis.d.ts       Ambient TypeScript declarations for Web Bluetooth
                             and the iOS DeviceMotionEvent.requestPermission() API
   public/

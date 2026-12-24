@@ -16,12 +16,17 @@ const PROBE_LINKS = [
   { href: "/probe", label: "Consent Gate" },
   { href: "/probe/live", label: "Live Fusion" },
   { href: "/probe/incident", label: "Incident Monitor" },
+  { href: "/probe/spectral", label: "Spectral Command" },
   { href: "/probe/triangulate", label: "Triangulation" },
   { href: "/probe/aep", label: "AEP Session" },
+  { href: "/pricing", label: "Pricing" },
+  { href: "/workspace", label: "Dashboard" },
 ];
 
 function useSide(pathname: string): "guard" | "probe" | "home" {
-  if (pathname.startsWith("/probe")) return "probe";
+  if (pathname.startsWith("/probe") || pathname.startsWith("/pricing") || pathname.startsWith("/workspace") || pathname.startsWith("/verify")) {
+    return "probe";
+  }
   if (pathname === "/") return "home";
   if (pathname.startsWith("/c/")) return "guard";
   return "guard";
@@ -74,6 +79,17 @@ export function SiteHeader() {
               )}
             >
               Probe
+            </Link>
+            <Link
+              href="/workspace"
+              className={clsx(
+                "rounded-full px-3 py-1.5 transition-colors",
+                pathname.startsWith("/workspace") || pathname.startsWith("/pricing")
+                  ? "bg-probe-accent text-probe-bg"
+                  : "text-probe-muted hover:text-probe-ink"
+              )}
+            >
+              Workspace
             </Link>
           </nav>
         </div>
