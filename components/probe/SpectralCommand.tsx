@@ -12,7 +12,16 @@ import {
   type SpectrogramMode,
 } from "@/lib/probe/spectral/client";
 import { broadbandNoise, delaySignal } from "@/lib/probe/spectral/signals";
+import { decodeWavPcm } from "@/lib/probe/spectral/decoder";
+import {
+  amSignal,
+  dtmfSignal,
+  fmSignal,
+  fskSignal,
+  ultrasonicBeacon,
+} from "@/lib/probe/spectral/decoder/stimuli";
 import { SpectralWaterfall, columnFromFrame } from "./SpectralWaterfall";
+import { PlaybackDeck } from "./PlaybackDeck";
 import clsx from "@/lib/clsx";
 
 const PRESETS: SpectralPresetId[] = ["forensic", "ultrasonic", "transient", "tonal"];
@@ -46,6 +55,8 @@ export function SpectralCommand() {
   const [frame, setFrame] = useState<SpectralFrameResult | null>(null);
   const [history, setHistory] = useState<Float32Array[]>([]);
   const [gcc, setGcc] = useState<{ delaySamples: number; coherenceMean: number } | null>(null);
+  const [decodeSamples, setDecodeSamples] = useState<Float32Array | null>(null);
+  const [decodeRate, setDecodeRate] = useState(48000);
 
   const controllerRef = useRef<SpectralLiveController | null>(null);
   const historyRef = useRef<Float32Array[]>([]);
@@ -342,6 +353,51 @@ export function SpectralCommand() {
           )}
         </div>
       </div>
+
+      <div className="mt-6 rounded-2xl border border-probe-border bg-probe-surface p-4">
+        <h2 className="text-xs font-semibold uppercase tracking-wider text-probe-accent">Universal decoder inputs</h2>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button type="button" className="rounded-lg border border-probe-border px-3 py-1.5 text-xs" onClick={() => { setDecodeRate(48000); setDecodeSamples(amSignal(8192, 48000, 4000, 200)); }}>
+            AM 4 kHz
+          </button>
+          <button type="button" className="rounded-lg border border-probe-border px-3 py-1.5 text-xs" onClick={() => { setDecodeRate(48000); setDecodeSamples(fmSignal(8192, 48000, 5000, 150, 400)); }}>
+            FM 5 kHz
+          </button>
+          <button type="button" className="rounded-lg border border-probe-border px-3 py-1.5 text-xs" onClick={() => { setDecodeRate(48000); setDecodeSamples(fskSignal(2560, 48000, 1200, 2200, 300, [1, 0, 1, 1, 0, 0, 1, 0, 1, 0, 1, 0, 1, 1, 0, 1])); }}>
+            FSK bits
+          </button>
+          <button type="button" className="rounded-lg border border-probe-border px-3 py-1.5 text-xs" onClick={() => { setDecodeRate(48000); setDecodeSamples(dtmfSignal(48000, "159")); }}>
+            DTMF 159
+          </button>
+          <button type="button" className="rounded-lg border border-probe-border px-3 py-1.5 text-xs" onClick={() => { setDecodeRate(48000); setDecodeSamples(ultrasonicBeacon(8192, 48000)); }}>
+            Ultrasonic beacon
+          </button>
+          <label className="cursor-pointer rounded-lg border border-probe-accent/50 px-3 py-1.5 text-xs text-probe-accent">
+            Upload WAV / PCM
+            <input
+              type="file"
+              accept="audio/wav,audio/*,.wav,.pcm"
+              className="hidden"
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                const buf = await file.arrayBuffer();
+                try {
+                  const decoded = decodeWavPcm(buf);
+                  setDecodeRate(decoded.sampleRate);
+                  setDecodeSamples(decoded.samples);
+                } catch {
+                  const pcm = new Float32Array(buf);
+                  setDecodeRate(48000);
+                  setDecodeSamples(pcm);
+                }
+              }}
+            />
+          </label>
+        </div>
+      </div>
+
+      <PlaybackDeck samples={decodeSamples} sampleRate={decodeRate} />
     </div>
   );
 }

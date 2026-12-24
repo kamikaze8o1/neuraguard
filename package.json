@@ -7,17 +7,20 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "test": "tsx --test tests/spectral/*.test.ts",
+    "test": "tsx --test tests/spectral/*.test.ts tests/decoder/*.test.ts tests/saas/*.test.ts",
     "typecheck": "tsc --noEmit",
     "postinstall": "node scripts/copy-pdf-worker.mjs"
   },
   "dependencies": {
+    "@supabase/ssr": "^0.6.1",
+    "@supabase/supabase-js": "^2.49.8",
     "lz-string": "1.5.0",
     "next": "15.4.11",
     "pdfjs-dist": "4.9.155",
     "react": "19.0.0",
     "react-dom": "19.0.0",
-    "recharts": "2.15.0"
+    "recharts": "2.15.0",
+    "stripe": "^23.4.0"
   },
   "devDependencies": {
     "@types/node": "22.10.10",
