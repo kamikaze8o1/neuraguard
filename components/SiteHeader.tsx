@@ -16,6 +16,7 @@ const PROBE_LINKS = [
   { href: "/probe", label: "Consent Gate" },
   { href: "/probe/live", label: "Live Fusion" },
   { href: "/probe/incident", label: "Incident Monitor" },
+  { href: "/probe/spectral", label: "Spectral Command" },
   { href: "/probe/triangulate", label: "Triangulation" },
   { href: "/probe/aep", label: "AEP Session" },
 ];

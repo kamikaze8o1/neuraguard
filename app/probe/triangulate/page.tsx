@@ -3,11 +3,14 @@
 import { useState } from "react";
 import { TriangulationMap } from "@/components/probe/TriangulationMap";
 import { SignalReverseEngineer } from "@/components/probe/SignalReverseEngineer";
+import { GccPhatPanel } from "@/components/probe/GccPhatPanel";
 import Link from "next/link";
 import clsx from "@/lib/clsx";
 
 export default function TriangulatePage() {
-  const [activeTab, setActiveTab] = useState<"triangulate" | "reverse-engineer" | "hardware">("triangulate");
+  const [activeTab, setActiveTab] = useState<"triangulate" | "gcc" | "reverse-engineer" | "hardware">(
+    "triangulate"
+  );
 
   return (
     <div className="side-probe bg-probe-gradient min-h-full">
@@ -46,6 +49,18 @@ export default function TriangulatePage() {
           </button>
           <button
             type="button"
+            onClick={() => setActiveTab("gcc")}
+            className={clsx(
+              "rounded-lg px-4 py-2 font-medium transition-colors",
+              activeTab === "gcc"
+                ? "bg-probe-accent text-probe-bg font-semibold"
+                : "text-probe-muted hover:bg-probe-surface2 hover:text-probe-ink"
+            )}
+          >
+            2. GCC-PHAT Delay
+          </button>
+          <button
+            type="button"
             onClick={() => setActiveTab("reverse-engineer")}
             className={clsx(
               "rounded-lg px-4 py-2 font-medium transition-colors",
@@ -54,7 +69,7 @@ export default function TriangulatePage() {
                 : "text-probe-muted hover:bg-probe-surface2 hover:text-probe-ink"
             )}
           >
-            2. PRF &amp; Envelope Reverse Engineering
+            3. PRF &amp; Envelope Reverse Engineering
           </button>
           <button
             type="button"
@@ -66,13 +81,14 @@ export default function TriangulatePage() {
                 : "text-probe-muted hover:bg-probe-surface2 hover:text-probe-ink"
             )}
           >
-            3. SDR &amp; Direction-Finding Guide
+            4. SDR &amp; Direction-Finding Guide
           </button>
         </div>
 
         {/* Content */}
         <div className="mt-6">
           {activeTab === "triangulate" && <TriangulationMap />}
+          {activeTab === "gcc" && <GccPhatPanel />}
           {activeTab === "reverse-engineer" && <SignalReverseEngineer />}
           {activeTab === "hardware" && (
             <div className="space-y-6 rounded-2xl border border-probe-border bg-probe-surface p-6 text-xs sm:text-sm text-probe-ink">

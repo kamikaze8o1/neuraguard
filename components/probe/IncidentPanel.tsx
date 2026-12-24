@@ -2,11 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import type { AcousticMetrics } from "@/lib/probe/acoustic";
 import {
-  startAcousticAnalyzer,
-  type AcousticMetrics,
-  type AcousticStreamController,
-} from "@/lib/probe/acoustic";
+  frameToAcousticMetrics,
+  startSpectralMonitor,
+  type SpectralFrameResult,
+  type SpectralLiveController,
+} from "@/lib/probe/spectral/client";
+import { SpectralWaterfall, columnFromFrame } from "./SpectralWaterfall";
 import {
   createIncidentRecord,
   deleteIncident,
@@ -18,7 +21,6 @@ import {
 } from "@/lib/probe/incident";
 import type { HrEstimate, MotionProxy } from "@/lib/probe/types";
 import { MotionEngine, requestMotionPermission, isMotionSupported } from "@/lib/probe/motion";
-import { AcousticSpectrogram } from "./AcousticSpectrogram";
 import clsx from "@/lib/clsx";
 
 export function IncidentPanel() {
@@ -28,6 +30,8 @@ export function IncidentPanel() {
   const [motionError, setMotionError] = useState<string | null>(null);
 
   const [metrics, setMetrics] = useState<AcousticMetrics | null>(null);
+  const [spectralFrame, setSpectralFrame] = useState<SpectralFrameResult | null>(null);
+  const [spectralHistory, setSpectralHistory] = useState<Float32Array[]>([]);
   const [motionProxy, setMotionProxy] = useState<MotionProxy | null>(null);
   const [hrEstimate] = useState<HrEstimate | null>(null);
 
@@ -35,7 +39,8 @@ export function IncidentPanel() {
   const [incidents, setIncidents] = useState<IncidentRecord[]>([]);
   const [lastIncidentTime, setLastIncidentTime] = useState<number>(0);
 
-  const controllerRef = useRef<AcousticStreamController | null>(null);
+  const controllerRef = useRef<SpectralLiveController | null>(null);
+  const historyRef = useRef<Float32Array[]>([]);
   const motionEngineRef = useRef<MotionEngine | null>(null);
 
   useEffect(() => {
@@ -93,11 +98,23 @@ export function IncidentPanel() {
       controllerRef.current = null;
       setIsMicActive(false);
       setMetrics(null);
+      setSpectralFrame(null);
     } else {
       setMicError(null);
       try {
-        const ctrl = await startAcousticAnalyzer((m) => {
-          setMetrics(m);
+        historyRef.current = [];
+        const ctrl = await startSpectralMonitor({
+          preset: "forensic",
+          onFrame: (frame) => {
+            setSpectralFrame(frame);
+            setMetrics(frameToAcousticMetrics(frame));
+            const col = columnFromFrame(frame, "synchrosqueezed");
+            const hist = historyRef.current;
+            hist.push(col);
+            if (hist.length > 160) hist.shift();
+            historyRef.current = hist;
+            setSpectralHistory(hist.slice());
+          },
         });
         controllerRef.current = ctrl;
         setIsMicActive(true);
@@ -168,9 +185,9 @@ export function IncidentPanel() {
           Anomalous Signal &amp; Incident Monitor
         </h1>
         <p className="max-w-3xl text-sm text-probe-muted">
-          Real-time forensic telemetry for detecting <strong>ultrasonic carriers (15–24 kHz)</strong>,
-          <strong> periodic harmonic pulse trains</strong> (audio rectification signature of pulsed RF/microwaves),
-          and <strong>vestibular postural tremor</strong>.
+          Real-time forensic telemetry from the CG-MRSSM spectral engine: reassigned carriers,
+          multitaper CFAR detections, <strong>ultrasonic carriers (15–24 kHz)</strong>,
+          <strong> periodic harmonic pulse trains</strong>, and <strong>vestibular postural tremor</strong>.
         </p>
       </div>
 
@@ -275,7 +292,15 @@ export function IncidentPanel() {
 
       {/* Real-time Spectrogram */}
       <div className="mt-6 rounded-2xl border border-probe-border bg-probe-surface p-5">
-        <AcousticSpectrogram controller={controllerRef.current} metrics={metrics} />
+        <div className="mb-3 flex items-center justify-between">
+          <span className="text-xs font-semibold uppercase tracking-wider text-probe-accent">
+            CG-MRSSM synchrosqueezed spectrogram
+          </span>
+          <a href="/probe/spectral" className="text-xs text-probe-accent underline">
+            Open Spectral Command →
+          </a>
+        </div>
+        <SpectralWaterfall frame={spectralFrame} mode="synchrosqueezed" history={spectralHistory} />
       </div>
 
       {/* Telemetry Metrics Grid */}

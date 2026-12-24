@@ -6,7 +6,7 @@
 // after a first successful load. NeuraProbe's sensor pages still load their
 // JS/CSS shell offline, but obviously can't do anything useful without live
 // hardware access.
-const CACHE_NAME = "neuraguard-shell-v2";
+const CACHE_NAME = "neuraguard-shell-v3";
 const CORE_ASSETS = [
   "/",
   "/charter",
@@ -14,6 +14,7 @@ const CORE_ASSETS = [
   "/lab",
   "/decode",
   "/probe",
+  "/probe/spectral",
   "/manifest.json",
   "/icon.svg",
 ];
